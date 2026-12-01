@@ -1,8 +1,8 @@
 ---
-title: "Bayesian and Predictive Analysis"
+title: "Bayesian Analysis"
 subtitle: "DATA 606 - Statistics & Probability for Data Analytics"
-author: Jason Bryer, Ph.D. and Angela Lui, Ph.D.
-date: "May 4, 2026"
+author: Jason Bryer, Ph.D., Angela Lui, Ph.D., and Christian Martinez
+date: "November 30, 2026"
 output:
   xaringan::moon_reader:
     css: ["assets/mtheme_max.css", "assets/fonts_mtheme_max.css"]
@@ -30,49 +30,6 @@ editor_options:
 source('../config.R')
 ```
 
-```{r setup2, include=FALSE}
-library(ggplot2)
-library(grid)
-library(VIM)
-library(mice)
-library(reshape2)
-
-library(tree)
-library(rpart)
-library(party)
-library(randomForest)
-library(randomForestExplainer)
-library(ggplot2)
-library(mice)
-library(ROCR)
-library(TriMatch)
-library(tidymodels)
-library(caret)
-library(patchwork)
-library(ROCR)
-
-source('../R/roc.R')
-
-par(mfrow = c(1,1), xpd = NA) #To prevent text from being clipped
-par(bg="white", mai=c(1.2,1.5,1,1))
-
-titanic <- read.csv('../course_data/titanic3.csv', stringsAsFactors = FALSE)
-titanic$sex <- as.factor(titanic$sex)
-titanic.mice <- mice::mice(titanic[,c("pclass","sex","age","sibsp")], m=1)
-titanic <- cbind(survived=titanic$survived, mice::complete(titanic.mice))
-
-titanic.split <- rsample::initial_split(titanic, strata = 'survived')
-titanic.train <- rsample::training(titanic.split)
-titanic.valid <- rsample::testing(titanic.split)
-
-calif <- read.table('../course_data/cadata.dat', header=TRUE)
-price.quintiles <- quantile(calif$MedianHouseValue, props = seq(0, 1, 0.2))
-calif$cut.prices <- cut(calif$MedianHouseValue, price.quintiles, include.lowest=TRUE)
-calif.split <- rsample::initial_split(calif, strata = 'cut.prices')
-calif.train <- rsample::training(calif.split)
-calif.valid <- rsample::testing(calif.split)
-
-```
 
 class: center, middle, inverse, title-slide
 
@@ -87,7 +44,7 @@ class: center, middle, inverse, title-slide
 ```{r, echo=FALSE, eval = TRUE}
 library(googlesheets4)
 omp <- read_sheet(one_minute_paper_results)
-omp <- omp %>% dplyr::filter(Topic == 'Logistic Regression (Chapter 9)')
+omp <- omp %>% dplyr::filter(Topic == 'Multiple Regression')
 if(nrow(omp) > 4) {
 	source('word_cloud.R')
 }
@@ -107,20 +64,6 @@ ompWordCloud(omp$`What important question remains unanswered for you?`)
 ]
 
 
----
-# Bayesian Analysis
-
-<img src='http://ecx.images-amazon.com/images/I/515eRFg9Y8L._SX404_BO1,204,203,200_.jpg' align='right'>
-
-Kruschke's videos are an excelent introduction to Bayesian Analysis [https://www.youtube.com/watch?v=YyohWpjl6KU](https://www.youtube.com/watch?v=YyohWpjl6KU)!
-
-[Doing Bayesian Data Analysis, Second Edition: A Tutorial with R, JAGS, and Stan](http://www.amazon.com/Doing-Bayesian-Data-Analysis-Second/dp/0124058884/ref=sr_1_1?ie=UTF8&qid=1437688316&sr=8-1&keywords=Kruschke)
-
-*The Theory That Would Not Die: How Bayes' Rule Cracked the Enigma Code, Hunted Down Russian Submarines, and Emerged Triumphant from Two Centuries of Controversy* by Sharon Bertsch McGrayne
-
-Video series by Rasmus Baath [Part 1](https://www.youtube.com/watch?v=3OJEae7Qb_o&app=desktop), [Part 2](https://www.youtube.com/watch?v=mAUwjSo5TJE), [Part 3](https://www.youtube.com/watch?v=Ie-6H_r7I5A)
-
-[Billiards with Fred the Frequentist and Bayer the Bayesian](https://towardsdatascience.com/billiards-with-fred-the-frequentist-and-bayer-the-bayesian-bayer-wins-7bc95b24a7ef)
 
 ---
 # Bayes Theorem
@@ -185,15 +128,22 @@ cancer <- data.frame(
 ) |> dplyr::count(cancer) |> dplyr::mutate(n = n * 10)
 fa_icon <- 'female'
 
+font_library <- '~/Library/Fonts' |> path.expand() # Location for Macs
+fa_files <- c('fa-brands-400.ttf', 'fa-regular-400.ttf', 'fa-solid-900.ttf')
+
+library(showtext)
+font_add(family = "FontAwesome5Free-Solid", regular = file.path(font_library, 'fa-solid-900.ttf'))
+font_add(family = "FontAwesome5Free-Regular", regular = file.path(font_library, 'fa-regular-400.ttf'))
+font_add(family = "FontAwesome5Brands-Regular", regular = file.path(font_library, 'fa-brands-400.ttf'))
+showtext_auto()
+
 ```
 
-```{r waffleinstall, eval=TRUE, include=FALSE}
+```{r waffleinstall, eval=FALSE, include=FALSE}
 # https://www.listendata.com/2019/06/create-infographics-with-r.html
 # https://www.youtube.com/watch?v=HZGCoVF3YvM&t=29s
 
 # Install FontAwesome fonts
-font_library <- '~/Library/Fonts' |> path.expand() # Location for Macs
-fa_files <- c('fa-brands-400.ttf', 'fa-regular-400.ttf', 'fa-solid-900.ttf')
 fa_url <- 'https://github.com/FortAwesome/font-awesome-sass/raw/refs/heads/main/assets/fonts/font-awesome/'
 if(!all(fa_files %in% list.files(font_library))) {
 	for(i in paste0(fa_url, fa_files)) {
@@ -205,14 +155,7 @@ if(!all(fa_files %in% list.files(font_library))) {
 # Available fonts
 # fonttable() %>% filter(str_detect(FamilyName,"^Font.")) |> select(fontfile,FamilyName)
 # Import fonts to make avaiable
-extrafont::font_import(path = font_library, pattern = "fa-", prompt =  FALSE)
-
-library(showtext)
-font_add(family = "FontAwesome5Free-Solid", regular = file.path(font_library, 'fa-solid-900.ttf'))
-font_add(family = "FontAwesome5Free-Regular", regular = file.path(font_library, 'fa-regular-400.ttf'))
-font_add(family = "FontAwesome5Brands-Regular", regular = file.path(font_library, 'fa-brands-400.ttf'))
-showtext_auto()
-
+extrafont::font_import(path = font_library, pattern = "fa-", prompt =  TRUE)
 ```
 
 ---
@@ -341,26 +284,64 @@ class: middle, center
 
 <img src='images/Bayes_Theorem_web.png' height='90%' />
 
+
+---
+class: middle, inverse, center
+# Estimating Populations
+
 ---
 class: font80
-# How many fish are in the lake?
+# How many squirrels in Central Park?
 
-* Catch them all, count them. Not practical (or even possible)!
-* We can sample some fish.
+* Catch them all, count them. They tried this in 2018 and estimated that there were [2,373 Eastern grey squirrels in Central Park](https://www.thesquirrelcensus.com/).
+* We can sample some squirrels.
+
+--
 
 Our strategy:
 
-1. Catch some fish.
+1. Catch some squirrels
 2. Mark them.
-3. Return the fish to the pond. Let them get mixed up (i.e. wait a while).
-4. Catch some more fish.
+3. Return the squirrels to the park. Let them get mixed up (i.e. wait a while).
+4. Catch some more squirrels.
 5. Count how many are marked.
 
-For example, we initially caught 20 fish, marked them, returned them to the pond. We then caught another 20 fish and 5 of them were marked (i.e they were caught the first time).
 
-<font size='-1'>
-Adopted from Rasmath Bääth useR! 2015 workshop: http://www.sumsar.net/files/academia/user_2015_tutorial_bayesian_data_analysis_short_version.pdf
-</font>
+---
+class: font80
+# Simulating data
+
+This strategy is often referred to as [mark and recapture](https://en.wikipedia.org/wiki/Mark_and_recapture). First, let's create a vector with the total number of squirrels in the population.
+
+```{r}
+set.seed(42)
+N <- 2373 # # The assumed actual squirrel population
+squirrel_pop <- seq(1, N)
+```
+
+--
+
+We will catch 200 squirrels initially, and "mark" them.
+
+```{r}
+n_catch <- 200 # How many squirrels will we catch, mark, release, and catch again
+samp1 <- sample(squirrel_pop, n_catch)
+```
+
+--
+Wait a little while so the squirrels can move around the park, and randomly select another 200 squirrels.
+
+```{r}
+samp2 <- sample(squirrel_pop, n_catch)
+```
+
+--
+We can see how many squirrels were caught in both the first and second sampling.
+
+```{r}
+(n_recaught <- sum(samp2 %in% samp1))
+```
+
 
 ---
 class: font80
@@ -368,38 +349,57 @@ class: font80
 
 Step 1: Define Prior Distribution. Draw a lot of random samples from the "prior" probability distribution on the parameters.
 
-```{r, fig.width=8, fig.height=2.5}
+```{r}
 n_draw <- 100000
-n_fish <- sample(20:250, n_draw, replace = TRUE)
-head(n_fish, n=10)
-hist(n_fish, main="Prior Distribution")
+prior_squirrels <- sample(n_catch:10000, n_draw, replace = TRUE)
+```
+
+```{r, echo=FALSE, fig.height=5}
+ggplot(data.frame(prior = prior_squirrels), aes(x = prior)) + 
+	geom_histogram(aes(y = after_stat(density)), binwidth = 50, alpha = 0.5) +
+	geom_density(linewidth = 1, bounds = range(prior_squirrels)) +
+	ggtitle('Prior Distribution')
 ```
 
 ---
-class: font80
+class: font70
 # Strategy for fitting a model
 
 Step 2: Plug in each draw into the generative model which generates "fake" data.
 
 .pull-left[
 
+Create a vector of 0s and 1s equal the assumed population size (i.e. n). The number of 1s is equal to n_catch, which is the number we actually observed The rest are 0s.
+
 ```{r}
-pick_fish <- function(n_fish) { # The generative model
-	fish <- rep(0:1, c(n_fish - 20, 20))
-	sum(sample(fish, 20))
+pick_squirrels <- function(n) { 
+	squirrels <- rep(0:1, c(n - n_catch, n_catch))
+	# We sample n_mark from this assumed population 
+	# and see how many are 1s (meaning we recaught the squirrel)
+	sample(squirrels, n_catch) |> sum()
 }
+```
+
+For each number in our prior distribution, call `pick_squirrels()` and save the result. This represents how many squirrels are caught the second time.
+
+```{r}
 n_marked <- rep(NA, n_draw)
-for(i in 1:n_draw) {
-	n_marked[i] <- pick_fish(n_fish[i])
+for(i in seq_len(length(n_marked))) {
+	n_marked[i] <- pick_squirrels(prior_squirrels[i])
 }
 ```
 
 ]
+
+--
+
 .pull-right[
 
+This represents the first 10 estimates, the first column is the population estimate from our prior distribution, the second column is the number of squirrels that were caught twice using our generative function.
+
 ```{r}
-cbind(caught_twice = head(n_marked, n=10),
-	  pop_est = head(n_fish, n=10)
+cbind(pop_est = head(prior_squirrels, n=10),
+	  caught_twice = head(n_marked, n=10)
 )
 ```
 
@@ -409,41 +409,89 @@ cbind(caught_twice = head(n_marked, n=10),
 class: font80
 # Strategy for fitting a model
 
-Step 3: Keep only those parameter values that generated the data that was actually observed (in this case, 5).
+Step 3: Keep only those parameter values that generated the data that was actually observed (in this case, `n_recaught`). Recall that our actual population is `r N`.
+
+.pull-left[
 
 ```{r, fig.width=8, fig.height=2.5}
-post_fish <- n_fish[n_marked == 5]
-length(post_fish)
-hist(post_fish, main='Posterior Distribution')
-abline(v=median(post_fish), col='red')
-abline(v=quantile(post_fish, probs=c(.25, .75)), col='green')
+post_squirrels <- prior_squirrels[n_marked == n_recaught]
 ```
+
+```{r, echo=FALSE}
+ggplot() + 
+	geom_dist(prior_squirrels, quantile = 0, 
+			  center_fun = function(x) { NA }, color = '#fdc086') +
+	geom_dist(post_squirrels, quantile = 0.89, color = '#7fc97f') +
+	# geom_vline(xintercept = mean(post_squirrels), linetype = 2) +
+	geom_vline(xintercept = median(post_squirrels), linetype = 2) +
+	geom_vline(xintercept = N, linetype = 1, alpha = 0.5) +
+	ggtitle('Prior (orange) and Posterior (green) Distributions',
+			subtitle = 'Shaded area is the 89% credible interval')
+```
+
+]
+.pull-right[
+
+```{r}
+median(post_squirrels)
+mean(post_squirrels)
+```
+
+In Bayesian analysis we report a "credible interval" which analogous to the confidence interval.
+
+```{r}
+# 89% credible interval: https://easystats.github.io/bayestestR/articles/credible_interval.html
+ci_level <- .89
+quantile(post_squirrels, probs = c((1 - ci_level) / 2, 
+								   1 - (1 - ci_level) /2))
+```
+
+]
 
 ---
 class: font80
-# What if we have better prior information?
+# What if we have "better" prior information?
 
-An "expert" believes there are around 200 fish in the pond. Insteand of a uniform distribution, we can use a binomial distribution to define our "prior" distribution.
+An "expert" believes there are around 10,000 squirrels in the park. Instead of a uniform distribution, we can use a binomial distribution to define our "prior" distribution.
 
 ```{r, fig.width=8, fig.height=2.5}
-n_fish <- rnbinom(n_draw, mu = 200 - 20, size = 4) + 20
-hist(n_fish, main='Prior Distribution')
+prior_squirrels2 <- rnbinom(n_draw, mu = 10000 - 20, size = 4) + n_catch
 ```
+
+```{r, echo=FALSE}
+ggplot(data.frame(prior = prior_squirrels2), aes(x = prior)) + 
+	geom_histogram(aes(y = after_stat(density)), binwidth = 50, alpha = 0.5) +
+	geom_density(linewidth = 1, bounds = range(prior_squirrels2)) +
+	ggtitle('Prior Distribution')
+
+```
+
 
 ---
 class: font80
-# What if we have better prior information? 
+# What if we have "better" prior information? 
 
-```{r, fig.width=8, fig.height=2.5}
-n_marked <- rep(NA, n_draw)
-for(i in 1:n_draw) {
-	n_marked[i] <- pick_fish(n_fish[i])
+```{r}
+n_marked2 <- rep(NA, n_draw)
+for(i in seq_len(length(n_marked2))) {
+	n_marked2[i] <- pick_squirrels(prior_squirrels2[i])
 }
-post_fish <- n_fish[n_marked == 5]
-hist(post_fish, main='Posterior Distribution')
-abline(v=median(post_fish), col='red')
-abline(v=quantile(post_fish, probs=c(.25, .75)), col='green')
+post_squirrels2 <- prior_squirrels2[n_marked2 == n_recaught]
+
 ```
+
+```{r, echo=FALSE}
+ggplot() + 
+	geom_dist(prior_squirrels2, quantile = 0, 
+			  center_fun = function(x) { NA }, color = '#fdc086') +
+	geom_dist(post_squirrels2, quantile = 0.89, color = '#7fc97f') +
+	# geom_vline(xintercept = mean(post_squirrels2), linetype = 2) +
+	geom_vline(xintercept = median(post_squirrels2), linetype = 2) +
+	geom_vline(xintercept = N, linetype = 1, alpha = 0.5) +
+	ggtitle('Prior (orange) and Posterior (green) Distributions',
+			subtitle = 'Shaded area is the 89% credible interval')
+```
+
 
 ---
 # Bayes Billiards Balls
@@ -451,111 +499,12 @@ abline(v=quantile(post_fish, probs=c(.25, .75)), col='green')
 Consider a pool table of length one. An 8-ball is thrown such that the likelihood of its stopping point is uniform across the entire table (i.e. the table is perfectly level). The location of the 8-ball is recorded, but not known to the observer. Subsequent balls are thrown one at a time and all that is reported is whether the ball stopped to the left or right of the 8-ball. Given only this information, what is the position of the 8-ball? How does the estimate change as more balls are thrown and recorded?
 
 ```{r, eval=FALSE}
-DATA606::shiny_demo('BayesBilliards', package='DATA606')
+VisualStats::bayes_billiards_shiny()
 ```
 
-See also: http://www.bryer.org/post/2016-02-21-bayes_billiards_shiny/
+See also: https://bryer.org/posts/2016-02-21-Bayes_Billiards_Shiny.html
 
----
-# Bayesian Regression
-
-```{r, echo=FALSE}
-library(rstanarm)
-study <- data.frame(
-	Hours=c(0.50,0.75,1.00,1.25,1.50,1.75,1.75,2.00,2.25,2.50,2.75,3.00,
-			3.25,3.50,4.00,4.25,4.50,4.75,5.00,5.50),
-	Pass=c(0,0,0,0,0,0,1,0,1,0,1,0,1,0,1,1,1,1,1,1)
-)
-```
-
-Returning to the `study` example from the logistic regression lecture, we can use the `stan_glm` function from the `rstanarm` R package.
-
-.pull-left[
-**Bayesian GLM**
-
-```{r}
-stan_out <- rstanarm::stan_glm(
-	Pass ~ Hours,
-	data = study,
-	family = binomial(link = "logit"),
-	seed = 2112, 
-	refresh = 0)
-```
-
-]
-
-.pull-right[
-**Frequentist GLM**
-
-```{r}
-glm_out <- glm(
-	Pass ~ Hours,
-	data = study,
-	family = binomial(link = 'logit')
-)
-```
-
-]
-
-
-```{r, include=FALSE, eval=FALSE}
-bayesplot::mcmc_trace(stan_out, pars = c("(Intercept)", "Hours"))
-coefs <- as.matrix(stan_out, pars = "Hours") |> as.data.frame()
-coefs$iteration <- 1:nrow(coefs)
-ggplot(coefs, aes(x = iteration, y = Hours)) + geom_path()
-hist(coefs)
-class(coefs)
-```
-
----
-class: font80
-# Bayesian Regression (cont.)
-
-.pull-left[
-**Bayesian GLM**
-
-```{r}
-summary(stan_out, pars = c("alpha", "beta"))
-```
-
-]
-
-.pull-right[
-
-**Frequentist GLM**
-
-```{r}
-summary(glm_out)
-```
-
-]
-
----
-# Plotting output
-
-.pull-left[
-**Bayesian GLM**
-
-```{r}
-# From the rstanarm package
-plot(stan_out, 
-	 plotfun = 'areas',
-	 prob = 0.95,
-	 prob_outer = 0.99)
-```
-
-]
-.pull-right[
-**Frequentist GLM**
-
-```{r}
-jtools::plot_summs(glm_out, 
-				   plot.distributions = TRUE, 
-				   inner_ci_level = 0.95,
-				   ci_level = 0.99,
-				   omit.coefs = NULL)
-```
-]
+.font80[Bayes, T. (1763). [An essay towards solving a problem in the doctrine of chances](https://bayes.wustl.edu/Manual/an.essay.pdf). *Philosophical Transactions of the Royal Society of London, 53*, 370–418.]
 
 ---
 # Monte Carlo Simulation
@@ -684,547 +633,320 @@ df_sim |>
 ```
 
 
+---
+class: font60
+# Markov Chain Monte Carlo
+
+.pull-left[
+
+In probability theory and statistics, a Markov chain or Markov process is a stochastic process describing a sequence of possible events in which the probability of each event depends only on the state attained in the previous event (see [Wikipedia](https://en.wikipedia.org/wiki/Markov_chain)).
+
+Suppose that the current state of the Markov chain is $x_n$ and we want to generate $x_{n+1}$. In the Metropolis-Hastings algorithm, the generation of $x_{n+1}$ is a two-stage process.
+
+1. Generate a candidate from the proposal distribution, here the normal disttribution.
+
+2. Decide whether to accept or reject the candidate. The acceptance probability is given by:
+
+```{r, echo=FALSE}
+# $$ A(x_n \rightarrow x_{*}) = min(1, \frac{p(x^*)}{p(x^n)} \times \frac{q(x_n | x^*)}{q(x^* | x_n)}) $$
+knitr::include_graphics('metropolis_acceptance_rate.png')
+```
+
+We then generate a random number from the uniform distribution between 0 and 1. 
+
+```{r, echo=FALSE}
+# $$ x_{n+1} = \left\{ x^{*} \mbox{ if } u \leq A(x_{n} \rightarrow x^{∗}) \\  x_n \mbox{ otherwise } $$
+knitr::include_graphics('metropolis_accept_reject.png')
+```
+
+See https://blog.djnavarro.net/posts/2023-04-12_metropolis-hastings/ for more details.
+
+]
+
+.pull-right[
+
+```{r, echo=FALSE, out.width='65%'}
+knitr::include_graphics('mcmc_animation_samplig.gif')
+```
+
+]
+
 
 ---
-class: inverse, middle, center
-# Predictive Modeling
+# Estimating credible interval
 
----
-# Example: Hours Studying Predicting Passing
+.pull-left[
 
 ```{r}
+data(anorexia, package = 'granovaGG')
+anorexia$diff <- anorexia$Postwt - anorexia$Prewt
+mean(anorexia$diff)
+```
+
+```{r, warning=FALSE}
+set.seed(1234)
+post2 <- VisualStats::metropolis(
+	y = anorexia$diff,
+	n_iter = 1000,
+	mu_init = 0,
+	sigma_init = 1,
+	cand_sd = 1.5
+)
+```
+
+]
+
+--
+
+.pull-right[
+
+```{r, fig.height=10}
+plot(post2, burnin = 0)
+```
+
+]
+
+---
+class: font70
+# MCMC Burn-in and lag to address autocorrelation
+
+.pull-left[
+
+```{r}
+plot(post2, burnin = 100)
+summary(post2, burnin = 100)
+```
+
+]
+.pull-right[
+
+```{r}
+plot(post2, burnin = 100, lag = 5)
+summary(post2, burnin = 100, lag = 5)
+```
+
+]
+
+---
+class: font70
+# What is happening at each step?
+
+The `g_prior` implements [Zellner’s g-Prior](https://en.wikipedia.org/wiki/G-prior), which is a prior from a normal distribution. Here is the implementation:
+
+```{r, eval=FALSE}
+g_prior <- function(y, mu, sigma, log = TRUE) {
+	if(sigma <= 0) { warning('Negative sigma encountered'); return(-Inf) }
+	sum(stats::dnorm(y, mean = mu, sd = sigma, log = log))
+}
+```
+
+For the current mean and standard deviation, we calcluate the density (i.e. using `dnrom`) for each value.
+
+```{r}
+set.seed(2112)
+mu_now <- -2
+sigma_now <- 1
+g_now <- VisualStats::g_prior(y = anorexia$diff, mu = mu_now, sigma = sigma_now)
+df_now <- data.frame(
+	x = anorexia$diff,
+	y = stats::dnorm(anorexia$diff, mean = mu_now, sd = sigma_now, log = FALSE))
+```
+
+We randomly select another mean and standard deviation from the normal distribution.
+
+```{r}
+mu_cand <- rnorm(1, mean = 1, sd = 1)
+sigma_cand <- rnorm(1, mean = 1, sd = 1)
+g_cand <- VisualStats::g_prior(y = anorexia$diff, mu = mu_cand, sigma = sigma_cand)
+df_cand <- data.frame(
+	x = anorexia$diff,
+	y = stats::dnorm(anorexia$diff, mean = mu_cand, sd = sigma_cand, log = FALSE))
+```
+
+
+---
+class: font80
+# What is happening at each step (cont.)?
+
+.pull-left[
+
+Zellner’s g-Prior gives us the sum of the densities.
+
+```{r}
+sum(df_cand$y) # This is the same as g_now
+sum(df_now$y)  # This is the same as g_cand
+```
+
+Our acceptance probability is the ratio of these to values. Since it is greater than 1, we are guaranteed to accept the new mean and standard deviation.
+
+```{r}
+sum(df_cand$y) / sum(df_now$y)
+```
+
+
+]
+.pull-right[
+
+```{r, echo=FALSE}
+ggplot() +
+	geom_path(data = df_now[order(df_now$x),], aes(x = x, y = y),
+			  color = 'darkgreen', linewidth = 1, alpha = 0.25) +
+	geom_path(data = df_cand[order(df_cand$x),], aes(x = x, y = y),
+			  color = 'blue', linewidth = 1, alpha = 0.25) +
+	geom_segment(data = df_now, aes(x = x, y = y, xend = x, yend = 0),
+				 color = 'darkgreen', alpha = 0.5) +
+	geom_segment(data = df_cand, aes(x = x, y = y, xend = x, yend = 0),
+				 color = 'blue', alpha = 0.5) +
+	geom_point(data = df_now, aes(x = x, y = y),
+			   color = 'darkgreen', alpha = 0.25) +
+	geom_point(data = df_cand, aes(x = x, y = y),
+			   color = 'blue', alpha = 0.25) +
+	ggtitle('Current (green) and candidate (blue) distributions')
+```
+
+]
+
+
+---
+# Bayesian Regression
+
+```{r, echo=FALSE}
+library(rstanarm)
 study <- data.frame(
 	Hours=c(0.50,0.75,1.00,1.25,1.50,1.75,1.75,2.00,2.25,2.50,2.75,3.00,
 			3.25,3.50,4.00,4.25,4.50,4.75,5.00,5.50),
 	Pass=c(0,0,0,0,0,0,1,0,1,0,1,0,1,0,1,1,1,1,1,1)
 )
-study[sample(nrow(study), 5),]
-tab <- describeBy(study$Hours, group = study$Pass, mat = TRUE, skew = FALSE)
-tab$group1 <- as.integer(as.character(tab$group1))
 ```
 
-
----
-# Prediction
-
-Odds (or probability) of passing if studied **zero** hours?
-
-$$log(\frac{p}{1-p}) = -4.078 + 1.505 \times 0$$
-$$\frac{p}{1-p} = exp(-4.078) = 0.0169$$
-$$p = \frac{0.0169}{1.169} = .016$$
-
---
-
-Odds (or probability) of passing if studied **4** hours?
-
-$$log(\frac{p}{1-p}) = -4.078 + 1.505 \times 4$$
-$$\frac{p}{1-p} = exp(1.942) = 6.97$$
-$$p = \frac{6.97}{7.97} = 0.875$$
-
----
-# Fitted Values
-
-```{r}
-study[1,]
-logistic <- function(x, b0, b1) {
-	return(1 / (1 + exp(-1 * (b0 + b1 * x)) ))
-}
-logistic(.5, b0=-4.078, b1=1.505)
-```
-
----
-# Model Performance
-
-The use of statistical models to predict outcomes, typically on new data, is called predictive modeling. Logistic regression is a common statistical procedure used for prediction. We will utilize a **confusion matrix** to evaluate accuracy of the predictions.
-
-```{r, echo=FALSE, out.width=1100}
-knitr::include_graphics('images/Confusion_Matrix.png')
-```
-
----
-class: font80
-# Predicting Heart Attacks
-
-Source: https://www.kaggle.com/datasets/imnikhilanand/heart-attack-prediction?select=data.csv
-
-```{r, warning=FALSE}
-heart <- read.csv('../course_data/heart_attack_predictions.csv')
-heart <- heart |>
-	mutate_if(is.character, as.numeric) |>
-	select(!c(slope, ca, thal))
-str(heart)
-```
-
-Note: `num` is the diagnosis of heart disease (angiographic disease status) (i.e. Value 0: < 50% diameter narrowing -- Value 1: > 50% diameter narrowing)
-
-
----
-# Missing Data
-
-We will save this for another day...
-
-```{r, message = FALSE, warning = FALSE}
-complete.cases(heart) |> table()
-mice_out <- mice::mice(heart, m = 1)
-heart <- mice::complete(mice_out)
-```
-
-
----
-# Data Setup
-
-We will split the data into a training set (70% of observations) and validation set (30%).
-
-```{r}
-train.rows <- sample(nrow(heart), nrow(heart) * .7)
-heart_train <- heart[train.rows,]
-heart_test <- heart[-train.rows,]
-```
-
-This is the proportions of survivors and defines what our "guessing" rate is. That is, if we guessed no one had a heart attack, we would be correct 62% of the time.
-
-```{r}
-(heart_attack <- table(heart_train$num) %>% prop.table)
-```
-
----
-class: font80
-# Model Training
-
-```{r}
-lr.out <- glm(num ~ ., data=heart_train, family=binomial(link = 'logit'))
-summary(lr.out)
-```
-
----
-# Predicted Values
-
-```{r}
-heart_train$prediction <- predict(lr.out, type = 'response', newdata = heart_train)
-ggplot(heart_train, aes(x = prediction, color = num == 1)) + geom_density()
-```
-
----
-# Results
-
-```{r}
-heart_train$prediction_class <- heart_train$prediction > 0.5
-tab <- table(heart_train$prediction_class, 
-			 heart_train$num) %>% prop.table() %>% print()
-```
-
-For the training set, the overall accuracy is `r round((tab[1,1] + tab[2,2]) * 100, digits = 2)`%. Recall that `r round(heart_attack[1] * 100, digits = 2)`% people did not have a heart attach. Therefore, the simplest model would be to predict that no one had a heart attack, which would mean we would be correct `r round(heart_attack[1] * 100, digits = 2)`% of the time. Therefore, our prediction model is `r  round((tab[1,1] + tab[2,2]) * 100 - heart_attack[1] * 100, digits = 2)`% better than guessing.
-
----
-# Checking with the validation dataset
-
-```{r}
-(survived_test <- table(heart_test$num) %>% prop.table())
-heart_test$prediction <- predict(lr.out, newdata = heart_test, type = 'response')
-heart_test$prediciton_class <- heart_test$prediction > 0.5
-tab_test <- table(heart_test$prediciton_class, heart_test$num) %>%
-	prop.table() %>% print()
-```
-
-The overall accuracy is `r round((tab_test[1,1] + tab_test[2,2]) * 100, digits = 2)`%, or `r round( (tab_test[1,1] + tab_test[2,2] - max(survived_test) ) * 100, digits = 1)`% better than guessing.
-
----
-class: font80
-# Receiver Operating Characteristic (ROC) Curve
-
-The ROC curve is created by plotting the true positive rate (TPR; AKA sensitivity) against the false positive rate (FPR; AKA probability of false alarm) at various threshold settings.
+Returning to the `study` example from the logistic regression lecture, we can use the `stan_glm` function from the `rstanarm` R package.
 
 .pull-left[
-In a classification model, outcomes are either as positive (*p*) or negative (*n*). There are then four possible outcomes:
+**Bayesian GLM**
 
-* **true positive** (TP) The outcome from a prediction is *p* and the actual value is also *p*.
-* **false positive** (FP) The actual value is *n*.
-* **true negative** (TN) Both the prediction outcome and the actual value are *n*.
-* **false negative** (FN) The prediction outcome is *n* while the actual value is *p*.
+```{r}
+stan_out <- rstanarm::stan_glm(
+	Pass ~ Hours,
+	data = study,
+	family = binomial(link = "logit"),
+	seed = 2112, 
+	refresh = 0)
+```
+
+]
+
+.pull-right[
+**Frequentist GLM**
+
+```{r}
+glm_out <- glm(
+	Pass ~ Hours,
+	data = study,
+	family = binomial(link = 'logit')
+)
+```
+
+]
+
+
+```{r, include=FALSE, eval=FALSE}
+bayesplot::mcmc_trace(stan_out, pars = c("(Intercept)", "Hours"))
+coefs <- as.matrix(stan_out, pars = "Hours") |> as.data.frame()
+coefs$iteration <- 1:nrow(coefs)
+ggplot(coefs, aes(x = iteration, y = Hours)) + geom_path()
+hist(coefs)
+class(coefs)
+```
+
+---
+class: font80
+# Bayesian Regression (cont.)
+
+.pull-left[
+**Bayesian GLM**
+
+```{r}
+summary(stan_out, pars = c("alpha", "beta"))
+```
+
+]
+
+.pull-right[
+
+**Frequentist GLM**
+
+```{r}
+summary(glm_out)
+```
+
+]
+
+---
+# Plotting output
+
+.pull-left[
+**Bayesian GLM**
+
+```{r}
+# From the rstanarm package
+plot(stan_out, 
+	 plotfun = 'areas',
+	 prob = 0.95,
+	 prob_outer = 0.99)
+```
 
 ]
 .pull-right[
-![](images/rocdiagram.png)
-```{r}
-roc <- calculate_roc(heart_train$prediction, 
-					 heart_train$num == 1)
-summary(roc)
-```
+**Frequentist GLM**
 
+```{r}
+jtools::plot_summs(glm_out, 
+				   plot.distributions = TRUE, 
+				   inner_ci_level = 0.95,
+				   ci_level = 0.99,
+				   omit.coefs = NULL)
+```
 ]
 
 
-
 ---
-# ROC Curve
+# Bayesian Analysis Resources
 
-.center[
-![](images/ROCspace.png)
-]
+<img src='http://ecx.images-amazon.com/images/I/515eRFg9Y8L._SX404_BO1,204,203,200_.jpg' align='right'>
 
----
-# ROC Curve
+Kruschke's videos are an excelent introduction to Bayesian Analysis [https://www.youtube.com/watch?v=YyohWpjl6KU](https://www.youtube.com/watch?v=YyohWpjl6KU)!
 
-```{r}
-plot(roc, curve = 'accuracy')
-```
+[Doing Bayesian Data Analysis, Second Edition: A Tutorial with R, JAGS, and Stan](http://www.amazon.com/Doing-Bayesian-Data-Analysis-Second/dp/0124058884/ref=sr_1_1?ie=UTF8&qid=1437688316&sr=8-1&keywords=Kruschke)
 
----
-# ROC Curve
+*The Theory That Would Not Die: How Bayes' Rule Cracked the Enigma Code, Hunted Down Russian Submarines, and Emerged Triumphant from Two Centuries of Controversy* by Sharon Bertsch McGrayne
 
-```{r}
-plot(roc)
-```
+Video series by Rasmus Baath [Part 1](https://www.youtube.com/watch?v=3OJEae7Qb_o&app=desktop), [Part 2](https://www.youtube.com/watch?v=mAUwjSo5TJE), [Part 3](https://www.youtube.com/watch?v=Ie-6H_r7I5A)
 
-
----
-class: font80
-# Caution on Interpreting Accuracy
-
-- [Loh, Sooo, and Zing](http://cs229.stanford.edu/proj2016/report/LohSooXing-PredictingSexualOrientationBasedOnFacebookStatusUpdates-report.pdf) (2016) predicted sexual orientation based on Facebook Status.
-
-- They reported model accuracies of approximately 90% using SVM, logistic regression and/or random forest methods.
-
---
-
-- [Gallup](https://news.gallup.com/poll/234863/estimate-lgbt-population-rises.aspx) (2018) poll estimates that 4.5% of the Americal population identifies as LGBT.
-
---
-
-- *My proposed model:* I predict all Americans are heterosexual.
-
-- The accuracy of my model is 95.5%, or *5.5% better than Facebook's model!*
-
-- Predicting "rare" events (i.e. when the proportion of one of the two outcomes large) is difficult and requires independent (predictor) variables that strongly associated with the dependent (outcome) variable.
-
----
-# Fitted Values Revisited 
-
-What happens when the ratio of true-to-false increases (i.e. want to predict "rare" events)?
-
-Let's simulate a dataset where the ratio of true-to-false is 10-to-1. We can also define the distribution of the dependent variable. Here, there is moderate separation in the distributions.
-
-```{r, echo = FALSE}
-library(multilevelPSA)
-getSimulatedData <- function(nvars=3,
-							 ntreat=100, treat.mean=.6, treat.sd=.5,
-							 ncontrol=1000, control.mean=.4, control.sd=.5) {
-	if(length(treat.mean) == 1) { treat.mean = rep(treat.mean, nvars) }
-	if(length(treat.sd) == 1) { treat.sd = rep(treat.sd, nvars) }
-	if(length(control.mean) == 1) { control.mean = rep(control.mean, nvars) }
-	if(length(control.sd) == 1) { control.sd = rep(control.sd, nvars) }
-	
-	df <- c(rep(0, ncontrol), rep(1, ntreat))
-	for(i in 1:nvars) {
-		df <- cbind(df, c(rnorm(ncontrol, mean=control.mean[i], sd=control.sd[i]),
-						  rnorm(ntreat, mean=treat.mean[i], sd=treat.sd[i])))
-	}
-	df <- as.data.frame(df)
-	names(df) <- c('treat', letters[1:nvars])
-	return(df)
-}
-```
-
-```{r message=FALSE, results = 'hide'}
-test.df2 <- getSimulatedData(
-	treat.mean=.6, control.mean=.4)
-```
-
-The `multilevelPSA::psrange` function will sample with varying ratios from 1:10 to 1:1. It takes multiple samples and averages the ranges and distributions of the fitted values from logistic regression.
-
-```{r, results = 'hide'}
-psranges2 <- psrange(test.df2, test.df2$treat, treat ~ .,
-					 samples=seq(100,1000,by=100), nboot=20)
-```
-
----
-# Fitted Values Revisited (cont.)
-
-```{r, fig.height = 7}
-plot(psranges2)
-```
-
+[Billiards with Fred the Frequentist and Bayer the Bayesian](https://towardsdatascience.com/billiards-with-fred-the-frequentist-and-bayer-the-bayesian-bayer-wins-7bc95b24a7ef)
 
 
 
 ---
-class: left, font140
+class: left, font120
 # One Minute Paper
 
 .pull-left[
 1. What was the most important thing you learned during this class?
+
 2. What important question remains unanswered for you?
 ]
 .pull-right[
 ```{r, echo=FALSE, fig.width=5, fig.height=5}
-qrcode::qr_code(one_minute_paper) |> plot(col = c('#FAFAFA', 'black'))
+omp_link <- get_omp_link(
+	course = course,
+	semester = paste0(semester, year),
+	topic = 'Bayesian Analysis'
+)
+qrcode::qr_code(omp_link) |> plot(col = c('#FAFAFA', 'black'))
 ```
+.center[.font50[[Scan the QR code or click here to  
+complete the One Minute Paper](`r omp_link`)]]
 ]
 
-`r one_minute_paper`
 
-
-
----
-class: middle, center, inverse
-# BONUS: Classification and Regression Trees
-
-
-
----
-# Classification and Regression Trees
-
-The goal of CART methods is to find best predictor in X of some outcome, y. CART methods do this recursively using the following procedures:
-
-* Find the best predictor in X for y.
-* Split the data into two based upon that predictor.
-* Repeat 1 and 2 with the split data sets until a stopping criteria has been reached.
-
-There are a number of possible stopping criteria including: Only one data point remains.
-
-* All data points have the same outcome value.
-* No predictor can be found that sufficiently splits the data.
-
----
-# Recursive Partitioning Logic of CART
-
-.pull-left[
-Consider the scatter plot to the right with the following characteristics:
-
-* Binary outcome, G, coded “A” or “B”.
-* Two predictors, x and z
-* The vertical line at z = 3 creates the first partition.
-* The double horizontal line at x = -4 creates the second partition.
-* The triple horizontal line at x = 6 creates the third partition.
-]
-.pull-right[
-![](images/Partitioning.png)
-]
-
----
-# Tree Structure
-
-.pull-left[
-* The root node contains the full data set.
-* The data are split into two mutually exclusive pieces. Cases where x > ci go to the right, cases where x <= ci go to the left.
-* Those that go to the left reach a terminal node.
-* Those on the right are split into two mutually exclusive pieces. Cases where z > c2 go to the right and terminal node 3; cases where z <= c2 go to the left and terminal node 2.
-]
-.pull-right[
-![](images/TreeDiagram.png)
-]
-
----
-# Sum of Squared Errors
-
-The sum of squared errors for a tree *T* is:
-
-$$S=\sum _{ c\in leaves(T) }^{  }{ \sum _{ i\in c }^{  }{ { (y-{ m }_{ c }) }^{ 2 } }  }$$
-
-Where, ${ m }_{ c }=\frac { 1 }{ n } \sum _{ i\in c }^{  }{ { y }_{ i } }$, the prediction for leaf \textit{c}.
-
-Or, alternatively written as:
-
-$$S=\sum _{ c\in leaves(T) }^{  }{ { n }_{ c }{ V }_{ c } }$$
-
-Where $V_{c}$ is the within-leave variance of leaf \textit{c}.
-
-Our goal then is to find splits that minimize S.
-
----
-# Advantages of CART Methods
-
-* Making predictions is fast.
-
-* It is easy to understand what variables are important in making predictions.
-
-* Trees can be grown with data containing missingness. For rows where we cannot reach a leaf node, we can still make a prediction by averaging the leaves in the sub-tree we do reach.
-
-* The resulting model will inherently include interaction effects. There are many reliable algorithms available.
-
----
-# Regression Trees
-
-In this example we will predict the median California house price from the house’s longitude and latitude.
-
-```{r}
-str(calif)
-```
-
----
-# Tree 1
-
-```{r}
-treefit <- tree(log(MedianHouseValue) ~ Longitude + Latitude, data=calif)
-plot(treefit); text(treefit, cex=0.75)
-```
-
----
-# Tree 1
-
-```{r, echo=FALSE, fig.height = 7}
-price.deciles <- quantile(calif$MedianHouseValue, 0:9/9)
-cut.prices <- cut(calif$MedianHouseValue, price.deciles, include.lowest=TRUE)
-plot(calif$Longitude, calif$Latitude, col=grey(10:2/11)[cut.prices], pch=20, 
-	 xlab="Longitude", ylab="Latitude")
-partition.tree(treefit, ordvars=c("Longitude","Latitude"), add=TRUE)
-```
-
----
-# Tree 1
-
-```{r}
-summary(treefit)
-```
-
-Here “deviance” is the mean squared error, or root-mean-square error of $\sqrt{.166} =  0.41$.
-
----
-# Tree 2, Reduce Minimum Deviance
-
-We can increase the fit but changing the stopping criteria with the mindev parameter.
-
-```{r}
-treefit2 <- tree(log(MedianHouseValue) ~ Longitude + Latitude, data=calif, mindev=.001)
-summary(treefit2)
-```
-
-With the larger tree we now have a root-mean-square error of 0.32.
-
----
-# Tree 2, Reduce Minimum Deviance
-
-```{r, echo=FALSE, fig.height = 7}
-plot(calif$Longitude, calif$Latitude, col=grey(10:2/11)[cut.prices], 
-pch=20, xlab="Longitude", ylab="Latitude")
-partition.tree(treefit2, ordvars=c("Longitude","Latitude"), add=TRUE)
-```
-
----
-# Tree 3, Include All Variables
-
-However, we can get a better fitting model by including the other variables.
-
-```{r}
-treefit3 <- tree(log(MedianHouseValue) ~ ., data=calif)
-summary(treefit3)
-```
-
-With all the available variables, the root-mean-square error is 0.11.
-
----
-# Classification Trees
-
-Predicting who survived the Titanic.
-
-* `pclass`: Passenger class (1 = 1st; 2 = 2nd; 3 = 3rd)
-* `survival`: A Boolean indicating whether the passenger survived or not (0 = No; 1 = Yes); this is our target
-* `name`: A field rich in information as it contains title and family names
-* `sex`: male/female
-* `age`: Age, a significant portion of values are missing
-* `sibsp`: Number of siblings/spouses aboard
-* `parch`: Number of parents/children aboard
-* `ticket`: Ticket number.
-* `fare`: Passenger fare (British Pound).
-* `cabin`: Does the location of the cabin influence chances of survival?
-* `embarked`: Port of embarkation (C = Cherbourg; Q = Queenstown; S = Southampton)
-* `boat`: Lifeboat, many missing values
-* `body`: Body Identification Number
-* `home.dest`: Home/destination
-
----
-# Classification using `rpart`
-
-```{r}
-(titanic.rpart <- rpart(survived ~ pclass + sex + age + sibsp,
-   data=titanic.train))
-```
-
----
-# Classification using `rpart`
-
-```{r}
-plot(titanic.rpart); text(titanic.rpart, use.n=TRUE, cex=1)
-```
-
----
-# Classification using `ctree`
-
-```{r}
-(titanic.ctree <- ctree(survived ~ pclass + sex + age + sibsp, data=titanic.train))
-```
-
----
-# Classification using `ctree`
-
-```{r}
-plot(titanic.ctree)
-```
-
-
-
----
-# Ensemble Methods
-
-Ensemble methods use multiple models that are combined by weighting, or averaging, each individual model to provide an overall estimate. Each model is a random sample of the sample. Common ensemble methods include:
-
-* *Boosting* - Each successive trees give extra weight to points incorrectly predicted by earlier trees. After all trees have been estimated, the prediction is determined by a weighted “vote” of all predictions (i.e. results of each individual tree model).
-
-* *Bagging* - Each tree is estimated independent of other trees. A simple “majority vote” is take for the prediction.
-
-* *Random Forests* - In addition to randomly sampling the data for each model, each split is selected from a random subset of all predictors.
-
-* *Super Learner* - An ensemble of ensembles. See https://cran.r-project.org/web/packages/SuperLearner/vignettes/Guide-to-SuperLearner.html
-
----
-class: font80
-# Random Forests
-
-The random forest algorithm works as follows:
-
-1. Draw $n_{tree}$ bootstrap samples from the original data.
-
-2. For each bootstrap sample, grow an unpruned tree. At each node, randomly sample $m_{try}$ predictors and choose the best split among those predictors selected<footnote>Bagging is a special case of random forests where $m_{try} = p$ where *p* is the number of predictors</footnote>.
-
-3. Predict new data by aggregating the predictions of the ntree trees (majority votes for classification, average for regression).
-
-Error rates are obtained as follows:
-
-1. At each bootstrap iteration predict data not in the bootstrap sample (what Breiman calls “out-of-bag”, or OOB, data) using the tree grown with the bootstrap sample.
-
-2. Aggregate the OOB predictions. On average, each data point would be out-of-bag 36% of the times, so aggregate these predictions. The calculated error rate is called the OOB estimate of the error rate.
-
----
-# Random Forests: Titanic
-
-```{r titanicRF, cache=TRUE}
-titanic.rf <- randomForest(factor(survived) ~ pclass + sex + age + sibsp,
-						   data = titanic.train,
-						   ntree = 5000,
-						   importance = TRUE)
-```
-
-```{r}
-importance(titanic.rf)
-```
-
----
-# Random Forests: Titanic (cont.)
-
-```{r}
-importance(titanic.rf)
-```
-
-
----
-# Random Forests: Titanic
-
-```{r randomForestExplainer, cache=TRUE}
-min_depth_frame <- min_depth_distribution(titanic.rf)
-```
-
-
-```{r, fig.width = 11, fig.height=5}
-plot_min_depth_distribution(min_depth_frame)
-```
 
