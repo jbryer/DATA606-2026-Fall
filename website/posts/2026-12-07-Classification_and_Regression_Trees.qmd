@@ -1,0 +1,17 @@
+---
+title: "Classification and Regression Trees"
+author: "Jason Bryer"
+date: 2026-12-07
+draft: false
+description: "Slides and recording for the *Classification and Regression Trees* meetup."
+categories: ["Meetups"]
+image: "2026-12-07-Classification_and_Regression_Trees.png"
+---
+
+
+[Click here](/slides/11-Predictive_Modeling_CART_Methods.html#1) to open the slides ([PDF](/slides/11-Predictive_Modeling_CART_Methods.pdf)).
+
+<iframe width="560" height="315" src="https://www.youtube.com/embed/-v-WmWylUHc" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+
+
+
