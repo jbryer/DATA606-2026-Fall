@@ -1,8 +1,8 @@
 ---
 title: "Final Meetup"
 subtitle: "DATA 606 - Statistics & Probability for Data Analytics"
-author: Jason Bryer, Ph.D. and Angela Lui, Ph.D.
-date: "May 11, 2026"
+author: Jason Bryer, Ph.D., Angela Lui, Ph.D., and Christian Martinez
+date: "December 14, 2026"
 output:
   xaringan::moon_reader:
     css: ["assets/mtheme_max.css", "assets/fonts_mtheme_max.css"]
@@ -46,7 +46,7 @@ class: center, middle, inverse, title-slide
 
 * Is now available on Brightspace.
 
-* Due by midnight May 17th.
+* Due by midnight December 20th.
 
 * You may use your book and course materials.
 
@@ -66,6 +66,7 @@ class: center, middle, inverse, title-slide
 * You should join the New York Open Statistical Programming Meetup group. [https://nyhackr.org](https://nyhackr.org)
   * They meet monthly, usually at NYU. [George Hagstrom](mailto:George.Hagstrom@cuny.edu) has been organizing a group of MSDS students meeting up there each month.
 
+* We are hosting a meetup tomorrow, teh 15th at 6:30pm.
 
 ---
 # Propensity Score Analysis `r hexes('psa')`

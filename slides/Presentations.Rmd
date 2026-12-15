@@ -1,7 +1,7 @@
 ---
 title: "DATA 606 Presentations"
 subtitle: "Statistics & Probability for Data Analytics"
-date: "Spring 2026"
+date: "Fall 2026"
 output:
   xaringan::moon_reader:
     css: ["assets/mtheme_max.css", "assets/fonts_mtheme_max.css"]
@@ -24,7 +24,7 @@ editor_options:
 
 ```{r setup, include = FALSE}
 source('../config.R')
-peer_feedback_form <- 'https://forms.gle/a4PUQ8qKBeJ7vj4x9'
+peer_feedback_form <- 'https://forms.gle/vo9yvP3pP5LgX6La9'
 ```
 
 class: center, middle, inverse, title-slide
